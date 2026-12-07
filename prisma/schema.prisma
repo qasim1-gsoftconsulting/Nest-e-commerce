@@ -1,0 +1,98 @@
+// use prisma-8
+enum UserRole {
+  ADMIN
+  CUSTOMER
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  PROCESSING
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+model User {
+  id           Int       @id @default(autoincrement())
+  name         String
+  email        String    @unique
+  passwordHash String
+  role         UserRole @default(CUSTOMER)
+  shippingAddress String?
+  resetPasswordTokenHash String?
+  resetPasswordExpiresAt DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt DateTime @onCreate(now()) @onUpdate(now())
+
+  cart        Cart?
+  orders      Order[]
+}
+
+model Category {
+  id        Int       @id @default(autoincrement())
+  name      String    @unique
+  products  Product[]
+  createdAt DateTime  @default(now())
+}
+
+model Product {
+  id          Int       @id @default(autoincrement())
+  sku         String   @unique
+  name        String
+  description String
+  price NumericString(10, 2)
+  stock       Int       @default(0)
+  imageUrl   String?
+  isActive   Boolean   @default(true)
+  categoryId Int
+  category   Category  @relation(fields: [categoryId], references: [id])
+  cartItems CartItem[]
+  orderItems OrderItem[]
+  createdAt  DateTime  @default(now())
+  updatedAt DateTime @onCreate(now()) @onUpdate(now())
+}
+
+model Cart {
+  id        Int       @id @default(autoincrement())
+  userId    Int       @unique
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items     CartItem[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime @onCreate(now()) @onUpdate(now())
+}
+
+model CartItem {
+  id        Int      @id @default(autoincrement())
+  cartId    Int
+  productId Int
+  quantity   Int      @default(1)
+  cart      Cart     @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  product   Product  @relation(fields: [productId], references: [id])
+
+  @@unique([cartId, productId])
+}
+
+model Order {
+  id            Int         @id @default(autoincrement())
+  userId        Int
+  totalAmount   NumericString(10, 2)
+  status        OrderStatus @default(PENDING)
+  shippingAddress String
+  user          User        @relation(fields: [userId], references: [id])
+  items         OrderItem[]
+  createdAt     DateTime    @default(now())
+ updatedAt DateTime @onCreate(now()) @onUpdate(now())
+}
+
+model OrderItem {
+  id              Int      @id @default(autoincrement())
+  orderId          Int
+  productId        Int
+  productName      String
+  unitPrice        NumericString(10, 2)
+  quantity         Int
+  subtotal         NumericString(10, 2)
+  order            Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product          Product  @relation(fields: [productId], references: [id])
+}
