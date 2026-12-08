@@ -9,4 +9,15 @@ export class AppController {
   getHello(): string {
     return this.appService.getHello();
   }
+  @Get('health')
+healthCheck() {
+  return {
+    success: true,
+    message: 'NestJS API is working on Vercel!',
+    data: {
+      name: 'E-commerce API',
+      status: 'Running',
+    },
+  };
+}
 }
